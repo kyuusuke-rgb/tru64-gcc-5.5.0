@@ -36,9 +36,40 @@ The installed compiler reports the following configure arguments:
 
 The installed compiler reports GCC 5.5.0, target alphaev68-dec-osf5.1b, and POSIX thread model. The configure-time dependency paths describe the build machine, not mandatory installation locations for bundled libraries.
 
+## Build reproducibility notes for Tru64 UNIX
+
+GCC 5.5.0 on Tru64 UNIX V5.1B requires careful propagation of C and C++ flags to programs built for the build machine, as well as to the bootstrap stages and target libraries.
+
+The top-level build Makefile should include the following in `EXTRA_BUILD_FLAGS`:
+
+```makefile
+EXTRA_BUILD_FLAGS = \
+ CFLAGS="$(CFLAGS_FOR_BUILD)" \
+ CXXFLAGS="$(CXXFLAGS_FOR_BUILD)" \
+ LDFLAGS="$(LDFLAGS_FOR_BUILD)"
+```
+
+The `CXXFLAGS` line is part of the Tru64 port's build-system adjustment. During preparation of a separate EV56 build, this line was present in the modified source `Makefile.tpl` and in the successful EV67 build tree, but absent from the EV56 build tree's generated top-level `Makefile`. The generated Makefile was backed up and the missing line was added locally.
+
+The EV56 Stage 1 build initially failed while compiling build-side `libcpp` objects, reporting that `getc_unlocked`, `putc_unlocked`, `fread_unlocked`, and `fwrite_unlocked` were not declared. The relevant `HAVE_*_UNLOCKED` values in the build-side `libcpp/config.h` were enabled in both EV67 and EV56 trees.
+
+Adding `-mieee -pthread` to the build-side C++ compile command did not, by itself, consistently resolve the errors during the full bootstrap attempt. After the generated top-level Makefile adjustment, a focused test succeeded:
+
+```sh
+cd /work2/build-gcc-5.5.0-ev56-modern/build-alphaev68-dec-osf5.1b/libcpp
+make files.o lex.o CXXFLAGS="-O2 -mieee -pthread"
+# make rc=0
+```
+
+This establishes successful compilation of `files.o` and `lex.o` under the stated test conditions. It does not establish that the Makefile adjustment alone was responsible, or that the full EV56 bootstrap has completed.
+
+For a reproducible build, record the actual `CFLAGS_FOR_BUILD`, `CXXFLAGS_FOR_BUILD`, stage-specific C/C++ flags, and target-library flags. Do not set `BUILD_CONFIG=` to an empty value unintentionally: when supported by the configure-time check, GCC's default `bootstrap-debug` configuration uses `contrib/compare-debug` for the Stage 2/3 comparison. The EV67 port's Stage 2/3 comparison reported `Comparison successful.` using that method, which compares stripped object copies rather than raw COFF files byte for byte.
+
+The EV56 build remains under validation. These notes describe observed build requirements and a focused passing test, not a verified EV56 release.
 
 ## Portable archive
 **File:** `gcc-5.5.0-tru64-alphaev67-portable.tar.gz`
+
 **SHA-256:**
 
 ```text
