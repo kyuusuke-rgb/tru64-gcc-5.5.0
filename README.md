@@ -298,9 +298,3 @@ See NOTICE.md and licenses/ in the repository and archive. GCC, GMP, MPFR, MPC a
 ## Repository scope
 
 This repository documents EV67 and EV56 ports and their separate portable release archives. Large source-preservation archives and complete bootstrap trees are maintained separately rather than committed directly to Git. Binary archives are intended for GitHub Release assets; each CPU-specific build has its own filename, checksum and validation record.
-
-## References
-
-- GCC port: https://github.com/kyuusuke-rgb/tru64-gcc-5.5.0
-- MPC port and validated numerical stack: https://github.com/kyuusuke-rgb/tru64-mpc-1.4.1
-- Nettle/GCC ICE observations: user-provided ES40 terminal logs, December 17, 2026.
